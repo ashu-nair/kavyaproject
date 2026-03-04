@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Movies - BookMyShow Clone</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #0b1020; color: #f5f5f5; }
+    h1 { color: #ff4757; }
+    .movie-card { background: #141b2f; padding: 1rem; margin-bottom: 1rem; border-radius: 6px; cursor: pointer; }
+    .movie-card:hover { background: #1f2740; }
+    .show-list { margin-top: 1rem; }
+    button { padding: 0.4rem 0.8rem; border-radius: 4px; border: none; background: #3742fa; color: white; cursor: pointer; }
+    .link { color: #1e90ff; cursor: pointer; text-decoration: underline; }
+    .message { margin: 0.5rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Movies</h1>
+  <p class="message">
+    <span class="link" onclick="goHome()">Home</span> |
+    <span class="link" onclick="goHistory()">Booking History</span>
+  </p>
+  <div id="movies"></div>
+  <div id="shows" class="show-list"></div>
+  <div id="message" class="message"></div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+
+    function getToken() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('token') || localStorage.getItem('user_token');
+    }
+
+    function goHome() {
+      window.location.href = 'index.html';
+    }
+
+    function goHistory() {
+      window.location.href = 'booking_history.html';
+    }
+
+    async function loadMovies() {
+      const container = document.getElementById('movies');
+      const msg = document.getElementById('message');
+      const token = getToken();
+      if (!token) {
+        msg.textContent = 'Please login first.';
+        return;
+      }
+      msg.textContent = 'Loading movies...';
+      try {
+        const res = await fetch(`${API_BASE}/movies`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.detail || 'Failed to load movies';
+          return;
+        }
+        msg.textContent = '';
+        container.innerHTML = '';
+        data.forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'movie-card';
+          div.innerHTML = `<strong>${m.title}</strong><br/>
+                           ${m.language} • ${m.genre} • ${m.duration} min<br/>
+                           <button onclick="loadShows(${m.id})">View Shows</button>`;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        msg.textContent = 'Network error';
+      }
+    }
+
+    async function loadShows(movieId) {
+      const showsDiv = document.getElementById('shows');
+      const msg = document.getElementById('message');
+      const token = getToken();
+      msg.textContent = 'Loading shows...';
+      try {
+        const res = await fetch(`${API_BASE}/shows/${movieId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.detail || 'Failed to load shows';
+          return;
+        }
+        msg.textContent = '';
+        showsDiv.innerHTML = '<h2>Shows</h2>';
+        data.forEach(s => {
+          const div = document.createElement('div');
+          div.className = 'movie-card';
+          div.innerHTML = `
+            <div><strong>${s.theatre_name}</strong> - ${s.theatre_location}</div>
+            <div>${new Date(s.show_time).toLocaleString()}</div>
+            <button onclick="goToSeats(${s.id})">Select Seats</button>
+          `;
+          showsDiv.appendChild(div);
+        });
+      } catch (e) {
+        msg.textContent = 'Network error';
+      }
+    }
+
+    function goToSeats(showId) {
+      const token = getToken();
+      const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+      window.location.href = `seats.html?show_id=${showId}${tokenParam}`;
+    }
+
+    loadMovies();
+  </script>
+</body>
+</html>
+

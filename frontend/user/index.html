@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BookMyShow Clone - Home</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #0b1020; color: #f5f5f5; }
+    h1 { color: #ff4757; }
+    .card { background: #141b2f; padding: 1.5rem; border-radius: 8px; max-width: 420px; margin-bottom: 1.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+    label { display: block; margin-top: 0.75rem; }
+    input { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #2f3542; background: #1e2538; color: #f5f5f5; }
+    button { margin-top: 1rem; padding: 0.6rem 1.2rem; border: none; border-radius: 4px; background: #ff4757; color: white; cursor: pointer; font-weight: bold; }
+    button.secondary { background: #3742fa; }
+    .link { color: #1e90ff; cursor: pointer; text-decoration: underline; }
+    .message { margin-top: 0.75rem; min-height: 1.2rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>BookMyShow Clone</h1>
+  <p>Simple demo of movie ticket booking with seat locking and concurrency protection.</p>
+
+  <div class="card">
+    <h2>Sign Up</h2>
+    <label>Username <input id="signup-username" /></label>
+    <label>Email <input id="signup-email" type="email" /></label>
+    <label>Password <input id="signup-password" type="password" /></label>
+    <button onclick="signup()">Create Account</button>
+    <div id="signup-message" class="message"></div>
+  </div>
+
+  <div class="card">
+    <h2>Login</h2>
+    <label>Username <input id="login-username" /></label>
+    <label>Password <input id="login-password" type="password" /></label>
+    <button class="secondary" onclick="login()">Login</button>
+    <div id="login-message" class="message"></div>
+  </div>
+
+  <div>
+    <span class="link" onclick="goToMovies()">Go to Movie List</span> |
+    <span class="link" onclick="goToHistory()">Booking History</span>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+
+    function setToken(token) {
+      localStorage.setItem('user_token', token);
+    }
+
+    function getToken() {
+      return localStorage.getItem('user_token');
+    }
+
+    async function signup() {
+      const username = document.getElementById('signup-username').value;
+      const email = document.getElementById('signup-email').value;
+      const password = document.getElementById('signup-password').value;
+      const msg = document.getElementById('signup-message');
+      msg.textContent = 'Signing up...';
+      try {
+        const res = await fetch(`${API_BASE}/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.detail || 'Signup failed';
+        } else {
+          msg.textContent = 'Signup successful. You can log in now.';
+        }
+      } catch (e) {
+        msg.textContent = 'Network error';
+      }
+    }
+
+    async function login() {
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+      const msg = document.getElementById('login-message');
+      msg.textContent = 'Logging in...';
+      try {
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.detail || 'Login failed';
+        } else {
+          setToken(data.access_token);
+          msg.textContent = 'Login successful! Redirecting to movies...';
+          setTimeout(goToMovies, 800);
+        }
+      } catch (e) {
+        msg.textContent = 'Network error';
+      }
+    }
+
+    function goToMovies() {
+      window.location.href = 'movies.html';
+    }
+
+    function goToHistory() {
+      window.location.href = 'booking_history.html';
+    }
+  </script>
+</body>
+</html>
+
